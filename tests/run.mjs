@@ -29,7 +29,7 @@ const P = {
     { const G = begin({ badStorage: true, dpr: .5 }, 0); perform(G, () => 0); t('不能存檔也能玩', G.ev('res.stars') === 3 && !G.errors.length, G.errors[0]); G.click('next'); t('同一次開啟仍解鎖', G.scr() === 'card'); }
     for (const v of ['{', 'null', '7', '{"open":99,"best":{"0":{"score":"x"},"9":{}},"bias":"q"}', '{"open":-3,"best":[null,3]}']) { const G = open({ storage: { 'bianlian-v1': v } }); G.click('go'); t('壞掉的存檔 ' + v, G.scr() === 'list' && !G.errors.length && G.ev('save.open') >= 1 && G.ev('save.open') <= 6, G.errors[0]); }
     { const G = begin({ calm: true, dpr: .5 }, 0); perform(G, () => 0); t('減少動態：不撒花、不晃頭', G.ev('bits.length') === 0 && G.ev('act.tilt') === 0 && G.ev('res.stars') === 3); }
-    { const G = begin({ dpr: .5 }, 0); G.run(4); G.resize(844, 390); G.run(.1); G.resize(1280, 720); t('演到一半轉向不中斷', G.scr() === 'play' && G.ev('W') === 1280 && !G.errors.length); }
+    { const G = begin({ dpr: .5 }, 0); G.run(4); G.resize(844, 390); G.run(.1); G.resize(1280, 720); t('演到一半轉向不中斷', G.scr() === 'play' && G.ev('W') === 1280 && !G.errors.length); t('轉向後布幕快取跟著重畫', G.ev('bakeCache.get("valance").w') === 1280 && G.ev('bakeCache.get("left").h') === 720); }
     { const G = open(); G.key('Enter'); t('Enter 開戲單', G.scr() === 'list'); G.key('ArrowDown'); t('方向鍵選按鈕', G.win.document.activeElement.id === 'b-lv0', G.win.document.activeElement.id); G.key('Escape'); t('Esc 回首頁', G.scr() === 'title'); G.click('book'); t('鎖住的臉點不開', G.click('mhalf') === false); G.click('mgold'); t('點臉看說明', G.live().includes('金瞳')); }
   },
   layout() { // 每個畫面、每種尺寸：字不出畫面、按鈕不重疊
