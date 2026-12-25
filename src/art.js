@@ -132,6 +132,11 @@ function maskImg(id, px, eyes = true) { // 依像素高度快取
   px = Math.max(8, Math.round(px)); const k = id + px + eyes; let c = maskCache.get(k);
   if (!c) { if (maskCache.size > 90) maskCache.clear(); c = mk(px * .78, px); const g = c.getContext('2d'), s = px / 152; g.translate(px * .39, px * .47); g.scale(s, s); maskArt(g, id, eyes); maskCache.set(k, c); } return c;
 }
+/* 不會變的部分先畫成點陣圖，之後每一幀直接貼上。k 是每單位的像素數，換版面時由 layout() 清空 */
+const bakeCache = new Map();
+function bake(c, key, x, y, w, h, k, draw) { let b = bakeCache.get(key); if (!b) { const x0 = Math.floor(x * k), y0 = Math.floor(y * k), im = mk(Math.ceil((x + w) * k) - x0, Math.ceil((y + h) * k) - y0), g = im.getContext('2d'); g.translate(-x0, -y0); g.scale(k, k); draw(g); bakeCache.set(key, b = { im, x: x0 / k, y: y0 / k, w: im.width / k, h: im.height / k }); } c.drawImage(b.im, b.x, b.y, b.w, b.h); }
+const unit = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b); }; // 目前座標一單位等於幾個像素
+
 const drawMask = (c, id, x, y, h, dpr = 2) => { const im = maskImg(id, h * dpr); c.drawImage(im, x - h * .39, y - h * .47, h * .78, h); };
 
 /* ---- 行頭 ---- */
@@ -203,7 +208,11 @@ function backdrop(c, W, H, L) { // 靜態背景
   g = c.createLinearGradient(0, L.floor, 0, H); g.addColorStop(0, '#d98a3f'); g.addColorStop(.25, '#a8571f'); g.addColorStop(1, '#5b2a10'); c.fillStyle = g; c.fillRect(0, L.floor, W, H - L.floor); c.fillStyle = '#f2b765'; c.fillRect(0, L.floor, W, 3); c.strokeStyle = 'rgba(60,20,5,.4)'; c.lineWidth = 2; for (let i = -9; i < 10; i++) { c.beginPath(); c.moveTo(L.cx + i * W * .07, L.floor + 3); c.lineTo(L.cx + i * W * .15, H); c.stroke(); }
 }
 function sideCurtains(c, W, H, L, k) { // k: 0 開 … 1 關
-  const w = L.side + (W / 2 - L.side + 4) * k; if (w > 2) { curtain(c, 0, w, H); curtain(c, W - w, w, H, true); }
+  const w = L.side + (W / 2 - L.side + 4) * k, u = unit(c), left = g => curtain(g, 0, w, H), right = g => curtain(g, W - w, w, H, true);
+  if (k) { left(c); right(c); } else { bake(c, 'left', 0, 0, w + 1, H, u, left); bake(c, 'right', W - w, 0, w, H, u, right); }
+  bake(c, 'valance', 0, 0, W, L.val * 1.4 + 4, u, g => valance(g, W, L));
+}
+function valance(c, W, L) { // 上方的橫幕
   const vh = L.val; let g = c.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#4c0710'); g.addColorStop(1, '#a3151d'); c.fillStyle = g; c.fillRect(0, 0, W, vh * .72); const n = Math.max(4, Math.round(W / 96)), b = W / n; for (let i = 0; i < n; i++) { c.fillStyle = '#b91d26'; c.beginPath(); c.moveTo(i * b, vh * .55); c.quadraticCurveTo(i * b + b / 2, vh * 1.32, i * b + b, vh * .55); c.fill(); c.strokeStyle = C.gold; c.lineWidth = 3.5; c.beginPath(); c.moveTo(i * b, vh * .72); c.quadraticCurveTo(i * b + b / 2, vh * 1.26, i * b + b, vh * .72); c.stroke(); }
 }
 function lantern(c, x, y, w, id, o) { // o: lit, dark, hit, arrow, pop
@@ -215,5 +224,5 @@ function lantern(c, x, y, w, id, o) { // o: lit, dark, hit, arrow, pop
 function audience(c, W, y, u, t, mood, still) { // mood: -1 … 1
   const step = 58 * u, n = Math.ceil(W / step) + 1; for (let i = 0; i < n; i++) { const k = (i * 7919) % 5, b = still ? 0 : Math.max(0, Math.sin(t * Math.PI + (i % 2) * 1.57)) * 5 * u * (.4 + Math.max(0, mood)), x = i * step + (k - 2) * 4 * u, yy = y - b + (k % 3) * 6 * u; c.save(); c.translate(x, yy); c.scale(u, u); c.fillStyle = i % 2 ? '#0a2b32' : '#0d353d';
     P(c, 'M-34 70 C-34 40 -18 32 0 32 C18 32 34 40 34 70Z', c.fillStyle); dot(c, 0, 14, 17, c.fillStyle); if (k === 0) dot(c, 0, -6, 8, c.fillStyle); if (k === 1) P(c, 'M-22 6 C-18 -14 18 -14 22 6Z', c.fillStyle); if (k === 3) { dot(c, -14, -2, 7, c.fillStyle); dot(c, 14, -2, 7, c.fillStyle); }
-    P(c, 'M-15 7 C-12 -4 12 -4 15 7', 0, 'rgba(255,190,110,.55)', 2); if (mood > .45 && i % 3 === 0) { P(c, 'M20 46 C30 30 30 14 26 -2', 0, c.fillStyle, 9); dot(c, 26, -6, 6.5, c.fillStyle); } if (mood < -.3 && i % 3 === 1) c.rotate(.2); if (k === 2) fan(c, 26, 30, .8, 24, .3); c.restore(); }
+    P(c, 'M-15 7 C-12 -4 12 -4 15 7', 0, 'rgba(255,190,110,.55)', 2); if (mood > .45 && i % 3 === 0) { P(c, 'M20 46 C30 30 30 14 26 -2', 0, c.fillStyle, 9); dot(c, 26, -6, 6.5, c.fillStyle); } if (mood < -.3 && i % 3 === 1) c.rotate(.2); if (k === 2) bake(c, 'handfan', -4, 0, 60, 42, unit(c), g => { g.lineCap = 'round'; fan(g, 26, 30, .8, 24, .3); }); c.restore(); }
 }

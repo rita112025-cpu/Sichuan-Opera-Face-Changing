@@ -31,7 +31,7 @@ function layout() {
   if (low) [['L', 14, 1], ['U', 14, 0], ['D', W - 100, 0], ['R', W - 100, 1]].forEach(([d, x, r]) => L.pads[d] = [x, H - (r ? 1 : 2) * (ph + 10), 86, ph]);
   else DIRS.forEach((d, i) => L.pads[d] = [W / 2 - (pw * 4 + gap * 3) / 2 + i * (pw + gap), H - ph - 14 * u, pw, ph]);
   L.apron = low ? H - 6 : H - ph - 28 * u; L.aud = L.apron - (low ? 40 : 52 * u); const room = L.apron - L.sb; L.s = Math.min(room / (low ? 268 : tall ? 352 : 300), W / 232); L.cy = L.sb + L.s * (tall ? 164 : 140) + Math.max(0, room - L.s * 352) * .5; L.floor = Math.min(L.apron - 20, L.cy + L.s * 200);
-  back = mk(W * D, H * D); const g = back.getContext('2d'); g.scale(D, D); backdrop(g, W, H, L); maskCache.clear();
+  back = mk(W * D, H * D); const g = back.getContext('2d'); g.scale(D, D); backdrop(g, W, H, L); maskCache.clear(); bakeCache.clear();
 }
 
 /* ---- 文字 ---- */
@@ -104,7 +104,7 @@ function step(dt) { const t = now(); act.vt += (-act.tilt * 150 - act.vt * 13) *
   else if (t - g.out > (g.state === 'win' ? 2.4 : 1.9)) finish(g.state === 'win'); }
 
 /* ---- 畫面 ---- */
-function performer() { const t = now(), j = { tilt: act.tilt, sway: act.sway, shake: act.shake, ph: t * 30, t: calm.matches ? 0 : t }; c.save(); c.translate(L.cx, L.cy); c.scale(L.s, L.s); const bob = calm.matches ? 0 : Math.sin(t * 2.2) * 1.6;
+function performer() { const t = now(), j = { tilt: act.tilt, sway: act.sway, shake: act.shake, ph: t * 30, t: calm.matches ? 0 : t }; c.save(); c.beginPath(); c.rect(0, 0, W, Math.ceil(L.apron * D + 1) / D); c.clip(); /* 台前以下會被蓋住，不用畫 */ c.translate(L.cx, L.cy); c.scale(L.s, L.s); const bob = calm.matches ? 0 : Math.sin(t * 2.2) * 1.6;
   c.save(); c.translate(0, bob); const head = () => { c.save(); c.translate(0, 70); c.rotate(act.tilt * .55); c.translate(0, -70 + act.pop * 26); c.scale(1 + act.pop * .05, 1 - act.pop * .05); };
   head(); for (const f of act.f) { let x = f.s * 30, y = -122, a = -1.35; const p = [[x, y]]; for (let i = 0; i < 15; i++) { a += .135 + f.a[i] * .22 + act.sway * .12; x += Math.cos(a) * 13.5 * f.s; y += Math.sin(a) * 13.5; p.push([x, y]); } feather(c, p); } headdressBack(c, j); c.restore();
   robe(c, j); const q = act.a ? (t - act.a.t0) / DUR : 1, dir = act.a ? act.a.dir : ''; restSleeve(c, 1, dir === 'L' ? Math.sin(q * 3.14) : 0); restSleeve(c, -1, dir === 'R' ? Math.sin(q * 3.14) : 0);
